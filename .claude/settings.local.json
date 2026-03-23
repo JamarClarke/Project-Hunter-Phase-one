@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd \"C:/Users/shawn/Desktop/Intellibus/Ingestion\" && npm install 2>&1)",
+      "Bash(cd \"C:/Users/shawn/Desktop/Intellibus/Ingestion\" && npx tsc --noEmit 2>&1)",
+      "Bash(ls /c/Users/shawn/Desktop/Intellibus/Ingestion/node_modules | grep -E \"^express$|^multer$|^cors$|^@types\" | head -20)",
+      "Bash(cd \"C:/Users/shawn/Desktop/Intellibus/Ingestion\" && npm install express cors multer @types/express @types/cors @types/multer 2>&1)",
+      "Bash(cd \"C:/Users/shawn/Desktop/Intellibus/Ingestion\" && npx tsc --noEmit --project tsconfig.gui.json 2>&1)",
+      "Bash(curl -s http://localhost:3000/ | head -5)",
+      "Bash(npm install:*)",
+      "Bash(grep -n \"statusColor + ''33''\\\\|statusColor + ''22''\\\\|st.color + ''22''\\\\|p.color + ''22''\\\\|p.color + ''33''\\\\|C\\\\.green + ''33''\\\\|C\\\\.red + ''33''\\\\|C\\\\.red + ''22''\\\\|C\\\\.yellow + ''33''\\\\|C\\\\.yellow + ''22''\\\\|C\\\\.accent + ''22''\" make-deck.js)",
+      "Bash(sed -i \"s/p\\\\.color + ''22''/tint\\(p.color, 0.13\\)/g\" make-deck.js)",
+      "Bash(sed -i \"s/C\\\\.yellow + ''33''/tint\\(C.yellow, 0.20\\)/g\" make-deck.js)",
+      "Bash(sed -i \"s/C\\\\.green + ''33''/tint\\(C.green, 0.20\\)/g\" make-deck.js)",
+      "Bash(sed -i \"s/C\\\\.red + ''22''/tint\\(C.red, 0.13\\)/g\" make-deck.js)",
+      "Bash(sed -i \"s/st\\\\.color + ''22''/tint\\(st.color, 0.13\\)/g\" make-deck.js)",
+      "Bash(node make-deck.js)",
+      "Bash(node -e \"const fs = require\\(''fs''\\); const s = fs.statSync\\(''Intellibus_Ingestion_Phase1.pptx''\\); console.log\\(''File size:'', \\(s.size/1024\\).toFixed\\(1\\), ''KB''\\);\")",
+      "Bash(find C:/Users/shawn/Desktop/Intellibus/Ingestion -type d -name *database* -o -type d -name *migrations* -o -type d -name *db*)"
+    ]
+  }
+}

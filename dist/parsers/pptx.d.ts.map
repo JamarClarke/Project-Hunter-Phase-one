@@ -1,0 +1,1 @@
+{"version":3,"file":"pptx.d.ts","sourceRoot":"","sources":["../../src/parsers/pptx.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;GAoCG;AAMH,OAAO,EAAE,MAAM,EAAE,cAAc,EAAE,aAAa,EAAE,MAAM,UAAU,CAAC;AAoNjE,qBAAa,UAAW,YAAW,MAAM;IACvC;;;;;;;;;;;;;;;;;;OAkBG;IACG,KAAK,CAAC,MAAM,EAAE,MAAM,EAAE,OAAO,EAAE,aAAa,GAAG,OAAO,CAAC,cAAc,CAAC;CAgH7E"}

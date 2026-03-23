@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intellibus — Ingest Console</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f0f4f8;
+  --card:#fff;
+  --primary:#4f46e5;
+  --primary-h:#4338ca;
+  --primary-light:#eef2ff;
+  --primary-border:#a5b4fc;
+  --teal:#0891b2;
+  --teal-h:#0e7490;
+  --teal-light:#ecfeff;
+  --success-bg:#dcfce7;--success-text:#166534;
+  --warn-bg:#fffbeb;--warn-border:#fde68a;--warn-text:#92400e;
+  --err-bg:#fef2f2;--err-border:#fecaca;--err-text:#991b1b;
+  --border:#e2e8f0;
+  --text:#0f172a;
+  --muted:#64748b;
+  --radius:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+}
+
+body{
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;padding:0 16px 64px;
+}
+
+/* ── Header ── */
+.header{
+  max-width:980px;margin:0 auto;padding:22px 0 18px;
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  width:34px;height:34px;background:var(--primary);border-radius:8px;
+  display:grid;place-items:center;color:#fff;font-size:16px;font-weight:700;flex-shrink:0;
+}
+.header h1{font-size:16px;font-weight:600}
+.header span{font-weight:400;color:var(--muted)}
+
+/* ── Layout ── */
+.container{
+  max-width:980px;margin:24px auto 0;
+  display:grid;grid-template-columns:430px 1fr;gap:20px;align-items:start;
+}
+@media(max-width:800px){.container{grid-template-columns:1fr}}
+
+/* ── Card ── */
+.card{
+  background:var(--card);border-radius:var(--radius);
+  box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;
+}
+.card+.card{margin-top:16px}
+.card-head{padding:14px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-head h2{font-size:13px;font-weight:600;letter-spacing:-.01em}
+.card-body{padding:16px 18px}
+
+/* ── Tabs ── */
+.tabs{
+  display:flex;gap:2px;background:#f1f5f9;padding:4px;
+  border-radius:8px;margin-bottom:16px;
+}
+.tab-btn{
+  flex:1;padding:6px 10px;border:none;border-radius:6px;
+  background:transparent;font-size:13px;font-weight:500;color:var(--muted);
+  cursor:pointer;transition:all .12s;
+}
+.tab-btn.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+/* ── Drop zone ── */
+.drop-zone{
+  border:2px dashed var(--border);border-radius:8px;padding:28px 16px;
+  text-align:center;cursor:pointer;transition:all .15s;background:#fafafa;
+}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--primary);background:var(--primary-light)}
+.drop-zone.has-file{border-style:solid;border-color:var(--primary-border);background:var(--primary-light)}
+.dz-icon{font-size:26px;margin-bottom:8px;line-height:1}
+.dz-label{font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px}
+.dz-sub{font-size:11px;color:var(--muted);line-height:1.5}
+.dz-file{display:none;font-size:13px;font-weight:600;color:var(--primary);margin-top:6px;word-break:break-all}
+.drop-zone.has-file .dz-file{display:block}
+.drop-zone.has-file .dz-sub{display:none}
+
+/* ── Fields ── */
+.field{margin-bottom:11px}
+.field:last-child{margin-bottom:0}
+label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+input[type=text],input[type=number],input[type=url],input[type=search],select,textarea{
+  width:100%;padding:7px 11px;border:1px solid var(--border);border-radius:6px;
+  font-size:13px;color:var(--text);background:#fff;outline:none;
+  transition:border-color .12s,box-shadow .12s;
+}
+textarea{resize:vertical;min-height:60px;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+
+/* ── Advanced ── */
+.adv-toggle{
+  display:flex;align-items:center;gap:5px;background:none;border:none;
+  padding:8px 0 4px;cursor:pointer;font-size:12px;color:var(--muted);font-weight:500;
+}
+.adv-toggle:hover{color:var(--primary)}
+.adv-body{display:none;margin-top:8px}
+.adv-body.open{display:block}
+
+/* ── Toggle switches ── */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9}
+.toggle-row:last-child{border-bottom:none;padding-bottom:0}
+.toggle-info{flex:1}
+.toggle-label{font-size:12px;font-weight:600;color:var(--text)}
+.toggle-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.toggle-switch{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;cursor:pointer;inset:0;background:#cbd5e1;border-radius:99px;transition:.2s}
+.toggle-slider:before{position:absolute;content:'';height:14px;width:14px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.toggle-switch input:checked+.toggle-slider{background:var(--primary)}
+.toggle-switch input:checked+.toggle-slider:before{transform:translateX(16px)}
+
+/* ── Buttons ── */
+.ingest-btn{
+  width:100%;padding:10px;background:var(--primary);color:#fff;
+  border:none;border-radius:8px;font-size:14px;font-weight:600;
+  cursor:pointer;transition:background .12s;
+  display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;
+}
+.ingest-btn:hover:not(:disabled){background:var(--primary-h)}
+.ingest-btn:disabled{opacity:.55;cursor:not-allowed}
+.search-btn{
+  width:100%;padding:10px;background:var(--teal);color:#fff;
+  border:none;border-radius:8px;font-size:14px;font-weight:600;
+  cursor:pointer;transition:background .12s;
+  display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;
+}
+.search-btn:hover:not(:disabled){background:var(--teal-h)}
+.search-btn:disabled{opacity:.55;cursor:not-allowed}
+.spinner{
+  width:15px;height:15px;border:2px solid rgba(255,255,255,.4);
+  border-top-color:#fff;border-radius:50%;animation:spin .65s linear infinite;display:none;
+}
+.btn-loading .spinner{display:block}
+.ingest-btn:not(.btn-loading) .btn-label::before{content:'Ingest'}
+.ingest-btn.btn-loading .btn-label::before{content:'Processing…'}
+.search-btn:not(.btn-loading) .btn-label::before{content:'Search'}
+.search-btn.btn-loading .btn-label::before{content:'Searching…'}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Status badges ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700}
+.badge-success{background:var(--success-bg);color:var(--success-text)}
+.badge-partial{background:var(--warn-bg);color:var(--warn-text)}
+.badge-failed{background:var(--err-bg);color:var(--err-text)}
+.badge-info{background:#dbeafe;color:#1e40af}
+.badge-teal{background:#cffafe;color:#155e75}
+.type-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#e0e7ff;color:#3730a3}
+
+/* ── Result layout ── */
+.result-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.result-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.stat{font-size:13px;color:var(--muted)}
+.stat strong{color:var(--text)}
+.result-source{font-size:11px;color:var(--muted);margin-bottom:12px;word-break:break-all}
+
+/* ── Warn / error boxes ── */
+.warn-box{background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:6px;padding:9px 13px;margin-bottom:12px;font-size:12px;color:var(--warn-text)}
+.warn-box summary{cursor:pointer;font-weight:600;font-size:12px;display:flex;align-items:center;gap:6px;list-style:none}
+.warn-box summary::-webkit-details-marker{display:none}
+.warn-box ul{margin:7px 0 0 16px;line-height:1.65}
+.err-box{background:var(--err-bg);border:1px solid var(--err-border);border-radius:6px;padding:9px 13px;margin-bottom:12px;font-size:12px;color:var(--err-text);font-family:'SF Mono','Cascadia Code',monospace;word-break:break-word}
+
+/* ── Chunk chips ── */
+.chunks-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.chunk-list{display:flex;flex-wrap:wrap;gap:5px}
+.chunk-chip{padding:4px 11px;background:#f1f5f9;border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;transition:all .1s;color:var(--text)}
+.chunk-chip:hover,.chunk-chip.active{background:var(--primary-light);border-color:var(--primary-border);color:var(--primary)}
+
+/* ── Preview panel ── */
+.preview-wrap{display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px}
+.preview-wrap.open{display:block}
+.preview-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:8px}
+.preview-path{font-size:11px;color:var(--muted);font-family:'SF Mono','Cascadia Code',monospace;word-break:break-all;line-height:1.4}
+.preview-close{background:none;border:none;cursor:pointer;font-size:16px;color:var(--muted);padding:0 2px;flex-shrink:0}
+.preview-close:hover{color:var(--text)}
+.preview-loading{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+.fm-block{background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:11px 13px;margin-bottom:8px;border-left:3px solid var(--primary)}
+.body-block{background:#fafafa;border:1px solid var(--border);border-radius:6px;padding:11px 13px;max-height:320px;overflow-y:auto}
+.fm-block pre,.body-block pre{white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height:1.65;font-family:'SF Mono','Cascadia Code','Fira Code',monospace}
+
+/* ── Search results ── */
+.search-result{border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fafafa;transition:border-color .12s}
+.search-result:hover{border-color:var(--primary-border);background:var(--primary-light)}
+.sr-top{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.sim-badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.sim-high{background:#dcfce7;color:#166534}
+.sim-med{background:#fef9c3;color:#854d0e}
+.sim-low{background:#fee2e2;color:#991b1b}
+.sr-version{font-size:11px;color:var(--muted);font-weight:600;margin-left:auto}
+.sr-source{font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.sr-content{font-size:12px;color:var(--text);line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:hidden;position:relative}
+.sr-content.expanded{max-height:none}
+.sr-content::after{content:'';position:absolute;bottom:0;left:0;right:0;height:24px;background:linear-gradient(transparent,#fafafa);pointer-events:none}
+.search-result:hover .sr-content::after{background:linear-gradient(transparent,#eef2ff)}
+.sr-content.expanded::after{display:none}
+.sr-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.sr-btn{background:none;border:1px solid var(--primary-border);color:var(--primary);border-radius:5px;padding:3px 10px;font-size:11px;cursor:pointer;font-weight:600;transition:all .1s}
+.sr-btn:hover{background:var(--primary);color:#fff}
+.sr-img-row{display:flex;gap:12px;align-items:flex-start}
+.sr-thumb{width:80px;height:60px;object-fit:cover;border-radius:4px;border:1px solid var(--border);flex-shrink:0;cursor:pointer;transition:opacity .1s}
+.sr-thumb:hover{opacity:.85}
+.sr-img-full{display:none;margin-top:10px}
+.sr-img-full.open{display:block}
+.sr-img-full img{max-width:100%;border-radius:6px;border:1px solid var(--border)}
+
+/* ── Search pane ── */
+.search-section-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 8px}
+
+/* ── History / Projects ── */
+.history-item{display:grid;grid-template-columns:1fr auto;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);gap:8px}
+.history-item:last-child{border-bottom:none}
+.hi-src{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.hi-right{text-align:right;flex-shrink:0}
+.empty-state{text-align:center;color:var(--muted);font-size:13px;padding:20px 0}
+.hidden{display:none!important}
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+
+/* ── DB status dot ── */
+.db-status{margin-left:auto;display:flex;align-items:center;gap:6px}
+.db-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#cbd5e1;flex-shrink:0;transition:background .3s}
+.db-label{font-size:12px;color:var(--muted);white-space:nowrap}
+
+/* ── Project items ── */
+.proj-item{display:grid;grid-template-columns:1fr auto;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);gap:8px;cursor:pointer;transition:background .1s;border-radius:4px}
+.proj-item:last-child{border-bottom:none}
+.proj-item:hover{background:var(--primary-light)}
+.proj-name{font-size:13px;font-weight:600;color:var(--text)}
+.proj-meta{font-size:11px;color:var(--muted);margin-top:2px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">I</div>
+  <h1>Intellibus <span>· Ingest Console</span></h1>
+  <div class="db-status" id="dbStatusBox" title="">
+    <span class="db-dot" id="dbDot"></span>
+    <span class="db-label" id="dbLabel">checking…</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ══ LEFT: Input / Search ══ -->
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>Input</h2></div>
+      <div class="card-body">
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-file-btn" onclick="switchTab('file')">📁  File</button>
+          <button class="tab-btn" id="tab-url-btn" onclick="switchTab('url')">🔗  URL</button>
+          <button class="tab-btn" id="tab-search-btn" onclick="switchTab('search')">🔍  Search</button>
+        </div>
+
+        <!-- ── File tab ── -->
+        <div id="pane-file">
+          <div class="drop-zone" id="dropZone"
+               onclick="document.getElementById('fileInput').click()"
+               ondragover="onDragOver(event)"
+               ondragleave="onDragLeave(event)"
+               ondrop="onDrop(event)">
+            <div class="dz-icon">📄</div>
+            <div class="dz-label">Drop a file here</div>
+            <div class="dz-sub">PDF · DOCX · PPTX · MP3 · MP4 · WAV · WebM<br>or click to browse</div>
+            <div class="dz-file" id="dzFilename"></div>
+          </div>
+          <input type="file" id="fileInput" style="display:none"
+                 accept=".pdf,.docx,.pptx,.mp3,.mp4,.wav,.m4a,.webm,.ogg,.flac,.mov,.avi,.mkv"
+                 onchange="onFileChange(this)">
+        </div>
+
+        <!-- ── URL tab ── -->
+        <div id="pane-url" class="hidden">
+          <div class="field">
+            <label>URL</label>
+            <input type="url" id="urlInput"
+                   placeholder="https://youtu.be/…  or  https://example.com/article">
+          </div>
+        </div>
+
+        <!-- ── Config (shared across File + URL tabs) ── -->
+        <div id="pane-config">
+          <div style="margin-top:16px">
+            <div class="field-row">
+              <div class="field">
+                <label>Project ID</label>
+                <input type="text" id="projectId" value="proj_test">
+              </div>
+              <div class="field">
+                <label>Client ID</label>
+                <input type="text" id="clientId" value="client_test">
+              </div>
+            </div>
+            <div class="field">
+              <label>Output Directory</label>
+              <input type="text" id="outputDir" value="./documents">
+            </div>
+          </div>
+
+          <!-- Advanced -->
+          <button class="adv-toggle" onclick="toggleAdv()">
+            <span id="advArrow">▸</span> Advanced options
+          </button>
+          <div class="adv-body" id="advBody">
+            <div class="field-row" style="margin-bottom:11px">
+              <div class="field">
+                <label>Target Tokens</label>
+                <input type="number" id="targetTokens" value="1750" min="500" max="4000">
+              </div>
+              <div class="field">
+                <label>Overlap %</label>
+                <input type="number" id="overlapPct" value="0.12" step="0.01" min="0" max="0.5">
+              </div>
+            </div>
+            <!-- Semantic chunking toggle -->
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-label">Semantic chunking</div>
+                <div class="toggle-sub">Merge sections by embedding similarity instead of headings only</div>
+              </div>
+              <label class="toggle-switch" style="margin-left:12px">
+                <input type="checkbox" id="semanticChunking" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <!-- Extract images toggle -->
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-label">Extract images</div>
+                <div class="toggle-sub">AI-describe images from PDF / DOCX / PPTX via GPT-4o Vision</div>
+              </div>
+              <label class="toggle-switch" style="margin-left:12px">
+                <input type="checkbox" id="extractImages" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <button class="ingest-btn" id="ingestBtn" onclick="handleIngest()">
+            <div class="spinner"></div>
+            <span class="btn-label"></span>
+          </button>
+        </div>
+
+        <!-- ── Search tab pane ── -->
+        <div id="pane-search" class="hidden">
+          <div class="field">
+            <label>Query</label>
+            <textarea id="searchQuery" rows="2"
+              placeholder="e.g. pricing model assumptions, deployment architecture, compliance requirements"></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Project ID filter</label>
+              <input type="text" id="searchProjectId" placeholder="all projects">
+            </div>
+            <div class="field">
+              <label>Max results</label>
+              <input type="number" id="searchLimit" value="5" min="1" max="20">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Min similarity</label>
+              <input type="number" id="searchThreshold" value="0.0" step="0.05" min="0" max="1">
+            </div>
+            <div class="field">
+              <label>Search in</label>
+              <select id="searchType">
+                <option value="both">Chunks + Images</option>
+                <option value="chunks">Text chunks only</option>
+                <option value="images">Images only</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="search-btn" id="searchBtn" onclick="handleSearch()">
+            <div class="spinner"></div>
+            <span class="btn-label"></span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT: Result + History ══ -->
+  <div>
+
+    <!-- Result card (hidden until first run) -->
+    <div class="card hidden" id="resultCard">
+      <div class="card-head">
+        <h2 id="resultTitle">Result</h2>
+      </div>
+      <div class="card-body" id="resultBody"></div>
+    </div>
+
+    <!-- History card -->
+    <div class="card">
+      <div class="card-head"><h2>History</h2></div>
+      <div class="card-body">
+        <div class="empty-state" id="histEmpty">No ingestions yet this session</div>
+        <div id="histList"></div>
+      </div>
+    </div>
+
+    <!-- Projects card -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Projects</h2>
+        <button onclick="loadProjects()" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--muted);padding:0">↺ Refresh</button>
+      </div>
+      <div class="card-body">
+        <div class="empty-state" id="projEmpty">No projects found</div>
+        <div id="projList"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── State ────────────────────────────────────────────
+let activeTab = 'file';
+let selectedFile = null;
+const sessionHistory = [];
+
+// ── Tab switching ─────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  ['file','url','search'].forEach(t => {
+    document.getElementById(`tab-${t}-btn`).classList.toggle('active', t === tab);
+  });
+  document.getElementById('pane-file').classList.toggle('hidden', tab !== 'file');
+  document.getElementById('pane-url').classList.toggle('hidden', tab !== 'url');
+  document.getElementById('pane-config').classList.toggle('hidden', tab === 'search');
+  document.getElementById('pane-search').classList.toggle('hidden', tab !== 'search');
+
+  // Sync search project ID from main project ID when switching to search
+  if (tab === 'search') {
+    const pid = v('projectId');
+    if (pid) document.getElementById('searchProjectId').value = pid;
+  }
+}
+
+// ── File drag-and-drop ───────────────────────────────
+function onFileChange(input) { if (input.files[0]) setFile(input.files[0]); }
+function setFile(file) {
+  selectedFile = file;
+  document.getElementById('dropZone').classList.add('has-file');
+  document.getElementById('dzFilename').textContent = '📎 ' + file.name;
+}
+function onDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('dragover'); }
+function onDragLeave() { document.getElementById('dropZone').classList.remove('dragover'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('dragover');
+  if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+}
+
+// ── Advanced toggle ───────────────────────────────────
+function toggleAdv() {
+  const open = document.getElementById('advBody').classList.toggle('open');
+  document.getElementById('advArrow').textContent = open ? '▾' : '▸';
+}
+
+// ── Main ingest ───────────────────────────────────────
+async function handleIngest() {
+  const btn = document.getElementById('ingestBtn');
+  btn.classList.add('btn-loading');
+  btn.disabled = true;
+  try {
+    const result = activeTab === 'file' ? await ingestFile() : await ingestUrl();
+    document.getElementById('resultTitle').textContent = 'Result';
+    renderResult(result);
+    addHistory(result);
+  } catch (err) {
+    document.getElementById('resultTitle').textContent = 'Result';
+    renderResult({ success: false, error: err.message, chunks_written: 0,
+      output_paths: [], parse_status: 'failed', source_type: 'unknown', source: '' });
+  } finally {
+    btn.classList.remove('btn-loading');
+    btn.disabled = false;
+  }
+}
+
+async function ingestFile() {
+  if (!selectedFile) throw new Error('Please select a file first.');
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('project_id', v('projectId') || 'proj_test');
+  fd.append('client_id', v('clientId') || 'client_test');
+  fd.append('output_dir', v('outputDir') || './documents');
+  fd.append('chunk_target_tokens', v('targetTokens'));
+  fd.append('chunk_overlap_pct', v('overlapPct'));
+  fd.append('semantic_chunking', document.getElementById('semanticChunking').checked ? 'true' : 'false');
+  fd.append('extract_images', document.getElementById('extractImages').checked ? 'true' : 'false');
+  const res = await fetch('/api/ingest/file', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+  return data;
+}
+
+async function ingestUrl() {
+  const url = v('urlInput').trim();
+  if (!url) throw new Error('Please enter a URL.');
+  const res = await fetch('/api/ingest/url', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      url,
+      project_id: v('projectId') || 'proj_test',
+      client_id: v('clientId') || 'client_test',
+      output_dir: v('outputDir') || './documents',
+      chunk_target_tokens: parseInt(v('targetTokens')) || 1750,
+      chunk_overlap_pct: parseFloat(v('overlapPct')) || 0.12,
+      semantic_chunking: document.getElementById('semanticChunking').checked,
+      extract_images: document.getElementById('extractImages').checked,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+  return data;
+}
+
+// ── Search ────────────────────────────────────────────
+async function handleSearch() {
+  const query = document.getElementById('searchQuery').value.trim();
+  if (!query) { alert('Please enter a search query.'); return; }
+
+  const btn = document.getElementById('searchBtn');
+  btn.classList.add('btn-loading');
+  btn.disabled = true;
+
+  try {
+    const params = new URLSearchParams({ q: query });
+    const pid = document.getElementById('searchProjectId').value.trim();
+    if (pid) params.set('project_id', pid);
+    params.set('limit', v('searchLimit') || '5');
+    params.set('threshold', v('searchThreshold') || '0');
+    params.set('type', v('searchType') || 'both');
+
+    const res = await fetch('/api/search?' + params.toString());
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+
+    document.getElementById('resultTitle').textContent = 'Search Results';
+    renderSearchResults(data, query);
+  } catch (err) {
+    document.getElementById('resultTitle').textContent = 'Search Results';
+    document.getElementById('resultCard').classList.remove('hidden');
+    document.getElementById('resultBody').innerHTML =
+      `<div class="err-box">✕ ${esc(err.message)}</div>`;
+  } finally {
+    btn.classList.remove('btn-loading');
+    btn.disabled = false;
+  }
+}
+
+// ── Render ingest result ──────────────────────────────
+function renderResult(result) {
+  document.getElementById('resultCard').classList.remove('hidden');
+  const body = document.getElementById('resultBody');
+
+  const sc = result.parse_status === 'success' ? 'badge-success'
+           : result.parse_status === 'partial'  ? 'badge-partial'
+           : 'badge-failed';
+  const icon = result.parse_status === 'success' ? '✓'
+              : result.parse_status === 'partial' ? '⚠' : '✕';
+
+  // Detect DB-related warnings
+  const dbWarnings = (result.warnings || []).filter(w => w.startsWith('DB write') || w.startsWith('Chunk embedding') || w.startsWith('Image DB'));
+  const otherWarnings = (result.warnings || []).filter(w => !dbWarnings.includes(w));
+  const dbOk = result.version !== undefined && dbWarnings.length === 0;
+
+  let html = `<div class="result-top">
+    <span class="badge ${sc}">${icon} ${result.parse_status}</span>
+    <span class="type-pill">${esc(result.source_type)}</span>
+    <span class="stat"><strong>${result.chunks_written}</strong> chunk${result.chunks_written !== 1 ? 's' : ''}</span>`;
+
+  // Version badge
+  if (result.version !== undefined) {
+    html += dbOk
+      ? `<span class="badge badge-info">⬡ v${result.version}</span>`
+      : `<span class="badge badge-partial">⬡ DB warn</span>`;
+  }
+
+  // Images extracted
+  if (result.images_extracted > 0) {
+    html += `<span class="badge badge-teal">🖼 ${result.images_extracted} image${result.images_extracted > 1 ? 's' : ''}</span>`;
+  }
+
+  // Semantic chunking indicator
+  if (result.output_paths?.length > 0 && document.getElementById('semanticChunking').checked) {
+    html += `<span class="badge" style="background:#f3e8ff;color:#6b21a8">✦ semantic</span>`;
+  }
+
+  html += `</div><div class="result-source">${esc(result.source || '')}</div>`;
+
+  if (result.error) {
+    html += `<div class="err-box">✕ ${esc(result.error)}</div>`;
+  }
+
+  // DB warnings (separate collapsible)
+  if (dbWarnings.length) {
+    html += `<details class="warn-box">
+      <summary>⬡ ${dbWarnings.length} DB warning${dbWarnings.length > 1 ? 's' : ''}</summary>
+      <ul>${dbWarnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+    </details>`;
+  }
+
+  if (otherWarnings.length) {
+    html += `<details class="warn-box">
+      <summary>⚠ ${otherWarnings.length} warning${otherWarnings.length > 1 ? 's' : ''}</summary>
+      <ul>${otherWarnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+    </details>`;
+  }
+
+  if (result.output_paths?.length) {
+    html += `<div class="chunks-label">${result.output_paths.length} output file${result.output_paths.length > 1 ? 's' : ''} — click to preview</div>`;
+    html += `<div class="chunk-list" id="chipList">`;
+    result.output_paths.forEach((p, i) => {
+      html += `<button class="chunk-chip" onclick="loadChunk(${i})" data-path="${esc(p)}">Chunk ${i}</button>`;
+    });
+    html += `</div>
+      <div class="preview-wrap" id="previewWrap">
+        <div class="preview-head">
+          <div class="preview-path" id="previewPath"></div>
+          <button class="preview-close" onclick="closePreview()" title="Close">✕</button>
+        </div>
+        <div id="previewContent"></div>
+      </div>`;
+  }
+
+  body.innerHTML = html;
+}
+
+// ── Render search results ─────────────────────────────
+function renderSearchResults(data, query) {
+  document.getElementById('resultCard').classList.remove('hidden');
+  const body = document.getElementById('resultBody');
+
+  const totalChunks = data.chunks?.length ?? 0;
+  const totalImages = data.images?.length ?? 0;
+  const total = totalChunks + totalImages;
+
+  if (total === 0) {
+    body.innerHTML = `<div class="result-top">
+        <span class="badge badge-partial">🔍 No results</span>
+      </div>
+      <div class="empty-state" style="padding:24px 0">
+        No chunks or images matched <em>"${esc(query)}"</em>.<br>
+        Try a broader query, lower the min similarity, or ingest documents first.
+      </div>`;
+    return;
+  }
+
+  let html = `<div class="result-top">
+    <span class="badge badge-teal">🔍 ${total} result${total > 1 ? 's' : ''}</span>
+    ${totalChunks > 0 ? `<span class="stat"><strong>${totalChunks}</strong> chunk${totalChunks > 1 ? 's' : ''}</span>` : ''}
+    ${totalImages > 0 ? `<span class="stat"><strong>${totalImages}</strong> image${totalImages > 1 ? 's' : ''}</span>` : ''}
+  </div>`;
+
+  // ── Chunk results
+  if (data.chunks?.length) {
+    html += `<div class="chunks-label" style="margin-bottom:10px">Text Chunks</div>`;
+    for (const r of data.chunks) {
+      const pct = Math.round(r.similarity * 100);
+      const simClass = pct >= 80 ? 'sim-high' : pct >= 60 ? 'sim-med' : 'sim-low';
+      const contentId = `src_${Math.random().toString(36).slice(2,8)}`;
+      html += `<div class="search-result">
+        <div class="sr-top">
+          <span class="sim-badge ${simClass}">${pct}% match</span>
+          <span class="type-pill">${esc(r.source_type)}</span>
+          ${r.section_title ? `<span style="font-size:11px;font-weight:600;color:var(--text)">${esc(r.section_title)}</span>` : ''}
+          <span class="sr-version">v${r.version}</span>
+        </div>
+        <div class="sr-source">${esc(r.source_file)}${r.project_id ? ' · ' + esc(r.project_id) : ''}</div>
+        <div class="sr-content" id="${contentId}">${esc(r.content.slice(0, 400))}${r.content.length > 400 ? '…' : ''}</div>
+        <div class="sr-actions">
+          ${r.content.length > 400 ? `<button class="sr-btn" onclick="toggleExpand('${contentId}', this)">Expand</button>` : ''}
+          ${r.md_file_path ? `<button class="sr-btn" data-path="${esc(r.md_file_path)}" onclick="loadSearchChunk(this.dataset.path, this)">View .md →</button>` : ''}
+        </div>
+      </div>`;
+    }
+  }
+
+  // ── Image results
+  if (data.images?.length) {
+    html += `<div class="chunks-label" style="margin-top:16px;margin-bottom:10px">Images</div>`;
+    for (const img of data.images) {
+      const pct = Math.round(img.similarity * 100);
+      const simClass = pct >= 80 ? 'sim-high' : pct >= 60 ? 'sim-med' : 'sim-low';
+      const imgFullId = `imgfull_${Math.random().toString(36).slice(2,8)}`;
+      html += `<div class="search-result">
+        <div class="sr-top">
+          <span class="sim-badge ${simClass}">${pct}% match</span>
+          <span class="sr-version">v${img.version}</span>
+        </div>
+        <div class="sr-img-row">
+          <img src="/api/image?file=${encodeURIComponent(img.fs_path)}" class="sr-thumb"
+               onclick="toggleImgFull('${imgFullId}')"
+               onerror="this.style.display='none'" title="Click to expand">
+          <div style="flex:1;min-width:0">
+            <div class="sr-source">${esc(img.source_file)} · ${esc(img.image_filename)}</div>
+            <div class="sr-content expanded">${esc(img.ai_description)}</div>
+          </div>
+        </div>
+        <div class="sr-img-full" id="${imgFullId}">
+          <img src="/api/image?file=${encodeURIComponent(img.fs_path)}"
+               onerror="this.parentElement.style.display='none'">
+        </div>
+      </div>`;
+    }
+  }
+
+  body.innerHTML = html;
+}
+
+// ── Search result helpers ─────────────────────────────
+function toggleExpand(contentId, btn) {
+  const el = document.getElementById(contentId);
+  const expanded = el.classList.toggle('expanded');
+  btn.textContent = expanded ? 'Collapse' : 'Expand';
+}
+
+function toggleImgFull(imgFullId) {
+  document.getElementById(imgFullId).classList.toggle('open');
+}
+
+let searchPreviewChip = null;
+async function loadSearchChunk(filePath, btn) {
+  if (searchPreviewChip) searchPreviewChip.textContent = searchPreviewChip._label;
+  btn._label = btn.textContent;
+  btn.textContent = 'Loading…';
+  searchPreviewChip = btn;
+
+  // Reuse existing preview panel if we're in a result context
+  // For search, show in a modal-style overlay instead
+  try {
+    const res = await fetch(`/api/chunk?file=${encodeURIComponent(filePath)}`);
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(d.error || res.statusText);
+    }
+    const text = await res.text();
+    btn.textContent = 'Close ↑';
+    btn.onclick = (e) => {
+      const panel = btn.closest('.search-result').querySelector('.sr-preview');
+      if (panel) panel.remove();
+      btn.textContent = 'View .md →';
+      btn.onclick = () => loadSearchChunk(filePath, btn);
+    };
+
+    // Inject preview below this result
+    const existing = btn.closest('.search-result').querySelector('.sr-preview');
+    if (existing) existing.remove();
+    const panel = document.createElement('div');
+    panel.className = 'sr-preview';
+    panel.style.marginTop = '10px';
+    panel.innerHTML = renderChunk(text);
+    btn.closest('.sr-actions').after(panel);
+  } catch (err) {
+    btn.textContent = 'View .md →';
+    alert('Could not load chunk: ' + err.message);
+  }
+}
+
+// ── Chunk preview ─────────────────────────────────────
+async function loadChunk(i) {
+  const chips = document.querySelectorAll('.chunk-chip');
+  chips.forEach((c, j) => c.classList.toggle('active', j === i));
+  const filePath = chips[i].dataset.path;
+  const wrap = document.getElementById('previewWrap');
+  const content = document.getElementById('previewContent');
+  wrap.classList.add('open');
+  document.getElementById('previewPath').textContent = filePath;
+  content.innerHTML = '<div class="preview-loading">Loading…</div>';
+  try {
+    const res = await fetch(`/api/chunk?file=${encodeURIComponent(filePath)}`);
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(d.error || res.statusText);
+    }
+    const text = await res.text();
+    content.innerHTML = renderChunk(text);
+  } catch (err) {
+    content.innerHTML = `<div class="err-box">${esc(err.message)}</div>`;
+  }
+}
+
+function renderChunk(text) {
+  const end = text.indexOf('\n---\n', 4);
+  if (text.startsWith('---\n') && end !== -1) {
+    const fm = text.slice(4, end);
+    const body = text.slice(end + 5).trim();
+    return `<div class="fm-block"><pre>${esc(fm)}</pre></div>
+            <div class="body-block"><pre>${esc(body)}</pre></div>`;
+  }
+  return `<div class="body-block"><pre>${esc(text)}</pre></div>`;
+}
+
+function closePreview() {
+  document.getElementById('previewWrap').classList.remove('open');
+  document.querySelectorAll('.chunk-chip').forEach(c => c.classList.remove('active'));
+}
+
+// ── DB status ─────────────────────────────────────────
+async function checkDbStatus() {
+  const dot = document.getElementById('dbDot');
+  const label = document.getElementById('dbLabel');
+  const box = document.getElementById('dbStatusBox');
+  try {
+    const res = await fetch('/api/db-status');
+    const data = await res.json();
+    if (data.connected && data.schema_ready) {
+      dot.style.background = '#22c55e';
+      label.textContent = 'DB connected';
+      label.style.color = '#166534';
+      box.title = 'pgvector schema ready';
+    } else if (data.connected && !data.schema_ready) {
+      dot.style.background = '#eab308';
+      label.textContent = 'DB schema not ready';
+      label.style.color = '#92400e';
+      box.title = 'Run migrations to create ingestion schema';
+    } else {
+      dot.style.background = '#ef4444';
+      label.textContent = data.reason ? 'DB offline' : 'DB offline';
+      label.style.color = '#991b1b';
+      box.title = data.reason || 'Connection failed';
+    }
+  } catch {
+    dot.style.background = '#ef4444';
+    label.textContent = 'DB offline';
+    label.style.color = '#991b1b';
+  }
+}
+
+// ── Projects ──────────────────────────────────────────
+async function loadProjects() {
+  try {
+    const res = await fetch('/api/projects');
+    const projects = await res.json();
+    renderProjects(projects);
+  } catch {
+    // silently fail — not critical
+  }
+}
+
+function renderProjects(projects) {
+  const list = document.getElementById('projList');
+  const empty = document.getElementById('projEmpty');
+  if (!projects || !projects.length) {
+    empty.style.display = 'block';
+    list.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = projects.map(p => {
+    const docCount = p.document_count ?? p.source_count ?? 0;
+    return `<div class="proj-item" onclick="filterByProject('${esc(p.project_id)}','${esc(p.client_id)}')">
+      <div>
+        <div class="proj-name">${esc(p.project_id)}</div>
+        <div class="proj-meta">${esc(p.client_id)} · ${docCount} doc${docCount !== 1 ? 's' : ''} · updated ${ago(p.updated_at)}</div>
+      </div>
+      <div class="hi-right">
+        <span class="badge badge-info" style="font-size:10px;cursor:pointer">filter →</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterByProject(project_id, client_id) {
+  document.getElementById('projectId').value = project_id;
+  document.getElementById('clientId').value = client_id;
+  document.getElementById('searchProjectId').value = project_id;
+  switchTab('search');
+}
+
+// ── History ───────────────────────────────────────────
+function addHistory(result) {
+  sessionHistory.unshift({ ...result, ts: new Date().toISOString() });
+  if (sessionHistory.length > 10) sessionHistory.pop();
+  renderHistory();
+  loadProjects(); // refresh projects list after each ingest
+}
+
+function renderHistory() {
+  const list = document.getElementById('histList');
+  const empty = document.getElementById('histEmpty');
+  if (!sessionHistory.length) { empty.style.display = 'block'; list.innerHTML = ''; return; }
+  empty.style.display = 'none';
+  list.innerHTML = sessionHistory.slice(0, 8).map(e => {
+    const sc = e.parse_status === 'success' ? 'badge-success'
+             : e.parse_status === 'partial'  ? 'badge-partial' : 'badge-failed';
+    const src = (e.source || '—').split(/[\\/]/).pop() || e.source;
+    const extras = [];
+    if (e.version !== undefined) extras.push(`v${e.version}`);
+    if (e.images_extracted > 0) extras.push(`🖼 ${e.images_extracted}`);
+    return `<div class="history-item">
+      <div>
+        <div class="hi-src">${esc(src)}</div>
+        <div class="hi-meta">${esc(e.source_type)} · ${ago(e.ts)}${extras.length ? ' · ' + extras.join(' · ') : ''}</div>
+      </div>
+      <div class="hi-right">
+        <span class="badge ${sc}" style="font-size:11px">${e.parse_status}</span>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">${e.chunks_written} chunks</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Utilities ─────────────────────────────────────────
+function v(id) { return document.getElementById(id)?.value ?? ''; }
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function ago(iso) {
+  const ms = Date.now() - new Date(iso).getTime();
+  if (ms < 5000)    return 'just now';
+  if (ms < 60000)   return `${Math.floor(ms / 1000)}s ago`;
+  if (ms < 3600000) return `${Math.floor(ms / 60000)}m ago`;
+  return `${Math.floor(ms / 3600000)}h ago`;
+}
+
+// ── Init ──────────────────────────────────────────────
+checkDbStatus();
+loadProjects();
+</script>
+</body>
+</html>
